@@ -1,5 +1,6 @@
 // Pure snapshot -> .d.ts text (no I/O). Each section contributes lines to the single `declare module` block.
 import type { HassSnapshot } from '../snapshot.js'
+import { registrySections } from './registries.js'
 import { collectEntities, entitySection, type EntityOptions } from './entities.js'
 
 export { collectEntities, entitySection } from './entities.js'
@@ -10,8 +11,11 @@ export type GenerateOptions = EntityOptions
 /** A section: lines (unindented) of interface declarations to place inside `declare module "ha-typegen"` */
 type Section = (snapshot: HassSnapshot, options: GenerateOptions) => string[]
 
-// Later tickets append here (areas/floors/labels, services).
-const sections: Section[] = [(snapshot, options) => entitySection(collectEntities(snapshot, options))]
+// Later tickets append here (services).
+const sections: Section[] = [
+  (snapshot, options) => entitySection(collectEntities(snapshot, options)),
+  (snapshot) => registrySections(snapshot).flat(),
+]
 
 /** Generate the `.d.ts` text augmenting `ha-typegen`'s registries from a snapshot */
 export function generate(snapshot: HassSnapshot, options: GenerateOptions = {}): string {

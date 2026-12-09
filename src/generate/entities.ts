@@ -1,4 +1,5 @@
 import type { HassSnapshot } from '../snapshot.js'
+import { jsdocLines } from './jsdoc.js'
 
 export interface EntityOptions {
   /** Only include entities with at least one of these labels (by label ID or name). Empty/unset = all. */
@@ -57,11 +58,7 @@ export function collectEntities(snapshot: HassSnapshot, options: EntityOptions =
 export function entitySection(entities: EntityIdEntry[]): string[] {
   const lines: string[] = []
   for (const { entity_id, docs } of entities) {
-    if (docs.length) {
-      lines.push('    /**')
-      for (const d of docs) lines.push(`     * ${d.replaceAll('*/', '*\\/')}`.trimEnd())
-      lines.push('     */')
-    }
+    lines.push(...jsdocLines(docs))
     lines.push(`    ${JSON.stringify(entity_id)}: true;`)
   }
   return ['interface HassEntityIdRegistry {', ...lines, '}']

@@ -30,12 +30,24 @@ describe('generate', () => {
     writeFileSync(join(dir, 'ha-types.d.ts'), out)
     writeFileSync(
       join(dir, 'use.ts'),
-      `import type { HassEntityIds, HassLightIds } from 'ha-typegen'
+      `import type { HassAreaRef, HassFloorRef, HassLabelRef, HassEntityIds, HassLightIds } from 'ha-typegen'
 const a: HassEntityIds = 'light.kitchen_ceiling'
 const b: HassLightIds = 'light.kitchen_ceiling'
 // @ts-expect-error unknown entity
 const c: HassEntityIds = 'light.typo'
-export { a, b, c }
+const area1: HassAreaRef = 'kitchen'
+const area2: HassAreaRef = 'Kitchen'
+const area3: HassAreaRef = 'name:Living Room'
+const area4: HassAreaRef = 'id:garage'
+// @ts-expect-error unknown area
+const area5: HassAreaRef = 'Kithcen'
+const floor1: HassFloorRef = 'Ground Floor'
+// @ts-expect-error unknown floor
+const floor2: HassFloorRef = 'attic'
+const label1: HassLabelRef = 'label_lighting'
+// @ts-expect-error unknown label
+const label2: HassLabelRef = 'nope'
+export { a, b, c, area1, area2, area3, area4, area5, floor1, floor2, label1, label2 }
 `,
     )
     writeFileSync(
