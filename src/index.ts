@@ -1,4 +1,4 @@
-// Types-only root export.
+// Types-only root export. Generated `.d.ts` files `declare module 'ha-typegen'` to fill the registries.
 export type {
   AreaRegistryEntry,
   DeviceRegistryEntry,
@@ -7,3 +7,5 @@ export type {
   HassSnapshot,
   LabelRegistryEntry,
 } from './snapshot.js'
+export type * from './entities.js'
+export type * from './refs.js'
