@@ -10,9 +10,9 @@ function setup(over: Partial<CliDeps> = {}) {
   const out: string[] = []
   const err: string[] = []
   const deps: CliDeps = {
-    fetchSnapshot: async (o) => {
-      calls.fetch.push({ url: o.url, token: o.token })
-      return snapshotFixture
+    generate: async (source, options) => {
+      calls.fetch.push(source)
+      return generate(snapshotFixture, options)
     },
     writeFile: async (p, c) => void calls.writes.push([p, c]),
     stdout: (s) => out.push(s),
@@ -83,7 +83,7 @@ describe('cli run', () => {
 
   it('fetch failure reports message, never the token', async () => {
     const { deps, err, calls } = setup({
-      fetchSnapshot: async () => {
+      generate: async () => {
         throw new Error(
           'Failed to connect to Home Assistant at http://ha:8123: invalid auth (bad or expired access token)',
         )

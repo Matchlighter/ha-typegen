@@ -24,7 +24,7 @@ describe('package exports', () => {
     expect(resolves('ha-typegen/generate')).toContain('generate')
   })
   it('"./fetch" resolves', () => {
-    expect(resolves('ha-typegen/fetch')).toContain('fetchSnapshot')
+    expect(resolves('ha-typegen/fetch').split(',').sort()).toEqual(['fetchSnapshot', 'generate'])
   })
   it('bin target is built', () => {
     expect(existsSync(new URL('../dist/cli.js', import.meta.url))).toBe(true)

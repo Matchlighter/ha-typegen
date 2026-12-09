@@ -1,11 +1,10 @@
 // Testable CLI core: no process/global access; all I/O comes in through `deps`.
 import { parseArgs } from 'node:util'
-import { generate } from './generate/index.js'
-import type { FetchSnapshotOptions } from './fetch/index.js'
-import type { HassSnapshot } from './snapshot.js'
+import type { GenerateOptions, HassUrlSource } from './fetch/index.js'
 
 export interface CliDeps {
-  fetchSnapshot: (opts: FetchSnapshotOptions) => Promise<HassSnapshot>
+  /** Fetch a snapshot and generate the `.d.ts` text (`ha-typegen/fetch`'s `generate`) */
+  generate: (source: HassUrlSource, options: GenerateOptions) => Promise<string>
   writeFile: (path: string, content: string) => Promise<void>
   stdout: (text: string) => void
   stderr: (text: string) => void
@@ -78,12 +77,14 @@ export async function run(
   const out = values.out ?? DEFAULT_OUT
   let content: string
   try {
-    const snapshot = await deps.fetchSnapshot({ url, token })
-    content = generate(snapshot, {
-      labels: list(values.labels),
-      services: !values['no-services'],
-      serviceDomains: list(values.domains),
-    })
+    content = await deps.generate(
+      { url, token },
+      {
+        labels: list(values.labels),
+        services: !values['no-services'],
+        serviceDomains: list(values.domains),
+      },
+    )
   } catch (err) {
     return fail(err instanceof Error ? err.message : String(err))
   }

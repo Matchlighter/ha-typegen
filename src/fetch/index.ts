@@ -1,4 +1,4 @@
-// Node snapshot fetcher. Node >=22 provides the global WebSocket that home-assistant-js-websocket uses.
+// Snapshot fetcher (home-assistant-js-websocket). In Node, >=22 provides the global WebSocket the library uses.
 import {
   createConnection,
   createLongLivedTokenAuth,
@@ -9,18 +9,27 @@ import {
   ERR_INVALID_HTTPS_TO_HTTP,
   type Connection,
 } from 'home-assistant-js-websocket'
+import { generate as generateFromSnapshot, type GenerateOptions } from '../generate/index.js'
 import type { HassSnapshot } from '../snapshot.js'
 
+export type { GenerateOptions } from '../generate/index.js'
 export type { HassSnapshot } from '../snapshot.js'
 
-export interface FetchSnapshotOptions {
+/** Connect with a long-lived token; the connection is closed when done (also on error) */
+export interface HassUrlSource {
   /** HA base URL, e.g. http://homeassistant.local:8123 */
   url: string
   /** Long-lived access token */
   token: string
-  /** Override how the connection is made (tests / custom sockets) */
-  connect?: (opts: { url: string; token: string }) => Promise<Connection>
 }
+
+/** Use an existing connection as-is: no auth, never closed */
+export interface HassConnectionSource {
+  connection: Connection
+}
+
+/** Where to fetch the snapshot from */
+export type HassSource = HassUrlSource | HassConnectionSource
 
 const connectionErrors: Record<number, string> = {
   [ERR_CANNOT_CONNECT]: 'cannot connect',
@@ -30,44 +39,57 @@ const connectionErrors: Record<number, string> = {
   [ERR_INVALID_HTTPS_TO_HTTP]: 'https page cannot connect to http host',
 }
 
-const defaultConnect: NonNullable<FetchSnapshotOptions['connect']> = async ({ url, token }) =>
-  createConnection({ auth: createLongLivedTokenAuth(url, token) })
-
-function describe(err: unknown): string {
+/** Human-readable message of a home-assistant-js-websocket error (numeric codes, `{ message }` objects, Errors) */
+function errorMessage(err: unknown): string {
   if (typeof err === 'number') return connectionErrors[err] ?? `error code ${err}`
   if (err instanceof Error) return err.message
   if (err && typeof err === 'object' && 'message' in err) return String(err.message)
   return String(err)
 }
 
-/** Fetch states, registries and services from a live Home Assistant. Always closes the connection. */
-export async function fetchSnapshot(opts: FetchSnapshotOptions): Promise<HassSnapshot> {
-  const { url, token, connect = defaultConnect } = opts
-  let conn: Connection
+async function connect({ url, token }: HassUrlSource): Promise<Connection> {
   try {
-    conn = await connect({ url, token })
+    return await createConnection({ auth: createLongLivedTokenAuth(url, token) })
   } catch (err) {
-    throw new Error(`Failed to connect to Home Assistant at ${url}: ${describe(err)}`, { cause: err })
+    throw new Error(`Failed to connect to Home Assistant at ${url}: ${errorMessage(err)}`, { cause: err })
   }
-  try {
-    const send = async <T>(type: string): Promise<T> => {
-      try {
-        return await conn.sendMessagePromise<T>({ type })
-      } catch (err) {
-        throw new Error(`Home Assistant request "${type}" failed: ${describe(err)}`, { cause: err })
-      }
+}
+
+async function snapshotOf(connection: Connection): Promise<HassSnapshot> {
+  const send = async <T>(type: string): Promise<T> => {
+    try {
+      return await connection.sendMessagePromise<T>({ type })
+    } catch (err) {
+      throw new Error(`Home Assistant request "${type}" failed: ${errorMessage(err)}`, { cause: err })
     }
-    const [states, entities, devices, areas, floors, labels, services] = await Promise.all([
-      send<HassSnapshot['states']>('get_states'),
-      send<HassSnapshot['entities']>('config/entity_registry/list'),
-      send<HassSnapshot['devices']>('config/device_registry/list'),
-      send<HassSnapshot['areas']>('config/area_registry/list'),
-      send<HassSnapshot['floors']>('config/floor_registry/list'),
-      send<HassSnapshot['labels']>('config/label_registry/list'),
-      send<HassSnapshot['services']>('get_services'),
-    ])
-    return { states, entities, devices, areas, floors, labels, services }
-  } finally {
-    conn.close()
   }
+  const [states, entities, devices, areas, floors, labels, services] = await Promise.all([
+    send<HassSnapshot['states']>('get_states'),
+    send<HassSnapshot['entities']>('config/entity_registry/list'),
+    send<HassSnapshot['devices']>('config/device_registry/list'),
+    send<HassSnapshot['areas']>('config/area_registry/list'),
+    send<HassSnapshot['floors']>('config/floor_registry/list'),
+    send<HassSnapshot['labels']>('config/label_registry/list'),
+    send<HassSnapshot['services']>('get_services'),
+  ])
+  return { states, entities, devices, areas, floors, labels, services }
+}
+
+/**
+ * Fetch states, registries and services from a live Home Assistant. A `{ url, token }` source gets its own connection,
+ * closed when done; a `{ connection }` source is used as-is and left open.
+ */
+export async function fetchSnapshot(source: HassSource): Promise<HassSnapshot> {
+  if ('connection' in source) return snapshotOf(source.connection)
+  const connection = await connect(source)
+  try {
+    return await snapshotOf(connection)
+  } finally {
+    connection.close()
+  }
+}
+
+/** Fetch a snapshot from `source` and generate the `.d.ts` text from it (see `ha-typegen/generate`) */
+export async function generate(source: HassSource, options: GenerateOptions = {}): Promise<string> {
+  return generateFromSnapshot(await fetchSnapshot(source), options)
 }
