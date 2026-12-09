@@ -47,6 +47,8 @@ expectTypeOf<'light.zha_thing'>().toExtend<HassIntegrationEntityIdLike<'hue', 'l
 expectTypeOf<'sensor.temp'>().not.toExtend<HassIntegrationEntityIdLike<'hue', 'light'>>()
 expectTypeOf<'nope'>().toExtend<HassAreaIdLike>()
 expectTypeOf<'nope'>().toExtend<HassAreaRefLike>()
+expectTypeOf<'Cookhouse'>().toExtend<HassAreaRef>()
+expectTypeOf<'name:Cookhouse'>().toExtend<HassAreaRef>()
 expectTypeOf<'nope'>().toExtend<HassFloorIdLike>()
 expectTypeOf<'nope'>().toExtend<HassFloorRefLike>()
 expectTypeOf<'nope'>().toExtend<HassLabelIdLike>()

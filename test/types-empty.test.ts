@@ -4,6 +4,7 @@ import type { HassServiceTarget } from 'home-assistant-js-websocket'
 import type {
   HassAreaId,
   HassAreaIdLike,
+  HassAreaAlias,
   HassAreaRef,
   HassAreaRefLike,
   HassEntityIdLike,
@@ -58,6 +59,7 @@ describe('empty registries (ungenerated = permissive)', () => {
     expectTypeOf<HassAreaId>().toEqualTypeOf<string>()
     expectTypeOf<HassAreaIdLike>().toExtend<string>()
     expectTypeOf<HassAreaRef>().toEqualTypeOf<string>()
+    expectTypeOf<HassAreaAlias>().toEqualTypeOf<string>()
     expectTypeOf<HassFloorRef>().toEqualTypeOf<string>()
     expectTypeOf<HassLabelRef>().toEqualTypeOf<string>()
     expectTypeOf<'Kitchen'>().toExtend<HassAreaRefLike>()

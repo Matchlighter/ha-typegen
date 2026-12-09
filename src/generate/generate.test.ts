@@ -37,6 +37,11 @@ const area1: HassAreaRef = 'kitchen'
 const area2: HassAreaRef = 'Kitchen'
 const area3: HassAreaRef = 'name:Living Room'
 const area4: HassAreaRef = 'id:garage'
+const area6: HassAreaRef = 'Cooking Area'
+const area7: HassAreaRef = 'name:Cooking Area'
+const floor3: HassFloorRef = 'Downstairs'
+// @ts-expect-error aliases aren't ids
+const area8: HassAreaRef = 'id:Cooking Area'
 // @ts-expect-error unknown area
 const area5: HassAreaRef = 'Kithcen'
 const floor1: HassFloorRef = 'Ground Floor'
@@ -45,7 +50,7 @@ const floor2: HassFloorRef = 'attic'
 const label1: HassLabelRef = 'label_lighting'
 // @ts-expect-error unknown label
 const label2: HassLabelRef = 'nope'
-export { a, b, c, area1, area2, area3, area4, area5, floor1, floor2, label1, label2 }
+export { a, b, c, area1, area2, area3, area4, area5, area6, area7, area8, floor3, floor1, floor2, label1, label2 }
 `,
     )
   })

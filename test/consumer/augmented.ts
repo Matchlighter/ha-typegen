@@ -3,6 +3,7 @@
 // leak into those; loose mode is its own project (tsconfig.loose.json).
 import { expectTypeOf } from 'vitest'
 import type {
+  HassAreaAlias,
   HassAreaId,
   HassAreaIdLike,
   HassAreaName,
@@ -50,7 +51,7 @@ export const record: HassEntityRecord<number> = {
   'x.y': 4,
 }
 
-// Refs: id, name, `id:<id>`, `name:<name>`; aliases and extra fields don't leak in. *Like = known only.
+// Refs: id, name, alias, `id:<id>`, `name:<name>`/`name:<alias>`; extra fields don't leak in. *Like = known only.
 expectTypeOf<HassAreaId>().toEqualTypeOf<'kitchen' | 'living_room'>()
 expectTypeOf<HassAreaName>().toEqualTypeOf<'Kitchen' | 'Living Room'>()
 expectTypeOf<HassAreaRef>().toEqualTypeOf<
@@ -62,8 +63,12 @@ expectTypeOf<HassAreaRef>().toEqualTypeOf<
   | 'id:living_room'
   | 'name:Kitchen'
   | 'name:Living Room'
+  | 'Cookhouse'
+  | 'name:Cookhouse'
 >()
-expectTypeOf<'Cookhouse'>().not.toExtend<HassAreaRef>()
+expectTypeOf<HassAreaAlias>().toEqualTypeOf<'Cookhouse'>()
+expectTypeOf<'id:Cookhouse'>().not.toExtend<HassAreaRef>()
+expectTypeOf<'Cookhous'>().not.toExtend<HassAreaRefLike>()
 expectTypeOf<'id:Kitchen'>().not.toExtend<HassAreaRef>()
 expectTypeOf<HassAreaRefLike>().toEqualTypeOf<HassAreaRef>()
 expectTypeOf<HassAreaIdLike>().toEqualTypeOf<HassAreaId>()
