@@ -5,7 +5,7 @@ import { collectEntities, entitySection, type EntityOptions } from './entities.j
 export { collectEntities, entitySection } from './entities.js'
 export type { EntityIdEntry, EntityOptions } from './entities.js'
 
-export interface GenerateOptions extends EntityOptions {}
+export type GenerateOptions = EntityOptions
 
 /** A section: lines (unindented) of interface declarations to place inside `declare module "ha-typegen"` */
 type Section = (snapshot: HassSnapshot, options: GenerateOptions) => string[]
