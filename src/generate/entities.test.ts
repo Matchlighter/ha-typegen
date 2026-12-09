@@ -105,7 +105,7 @@ describe('collectEntities', () => {
 
 describe('entitySection', () => {
   it('emits HassEntityIdRegistry members with escaped JSDoc', () => {
-    const out = entitySection(collectEntities(snapshot)).join('\n')
+    const out = entitySection(collectEntities(snapshot)).lines.join('\n')
     expect(out).toContain('interface HassEntityIdRegistry {')
     expect(out).toContain(
       [

@@ -1,12 +1,6 @@
 // Area/floor/label registries + ref types. Types only. Registries are empty here; the generated `.d.ts` augments them
 // (`declare module 'ha-typegen'`) with `id: { name, aliases? }` entries.
 
-/** Shape of an area/floor/label registry entry (generated entries may carry more). */
-export interface HassRegistryEntry {
-  name: string
-  aliases?: readonly string[]
-}
-
 /** Areas of the user's Home Assistant, keyed by area ID. Empty until generated. */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface HassAreaRegistry {}

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { snapshotFixture } from '../../test/fixtures/snapshot.js'
 import type { HassSnapshot } from '../snapshot.js'
-import { registrySections } from './registries.js'
+import { registrySection } from './registries.js'
 
-const text = (s: HassSnapshot) => registrySections(s).flat().join('\n')
+const text = (s: HassSnapshot) => registrySection(s).lines.join('\n')
 
-describe('registrySections', () => {
+describe('registrySection', () => {
   const out = text(snapshotFixture)
 
   it('emits area entries with name, aliases and floor docs', () => {

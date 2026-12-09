@@ -1,5 +1,7 @@
 import type { HassSnapshot } from '../snapshot.js'
-import { jsdocLines } from './jsdoc.js'
+import { jsdocLines, joinParagraphs } from './jsdoc.js'
+import type { Section } from './section.js'
+import { byCodePoint, byId } from './util.js'
 
 export interface EntityOptions {
   /** Only include entities with at least one of these labels (by label ID or name). Empty/unset = all. */
@@ -11,8 +13,6 @@ export interface EntityIdEntry {
   /** JSDoc lines */
   docs: string[]
 }
-
-const byId = <T>(items: T[], key: (t: T) => string) => new Map(items.map((i) => [key(i), i]))
 
 /** List the entities to include in the generated types, sorted by entity ID */
 export function collectEntities(snapshot: HassSnapshot, options: EntityOptions = {}): EntityIdEntry[] {
@@ -32,15 +32,13 @@ export function collectEntities(snapshot: HassSnapshot, options: EntityOptions =
   }
 
   const states = byId(snapshot.states, (s) => s.entity_id)
-  return ids.sort().map((entity_id) => {
+  return ids.sort(byCodePoint).map((entity_id) => {
     const attrs = states.get(entity_id)?.attributes ?? {}
     const reg = registry.get(entity_id)
     const device = reg?.device_id ? devices.get(reg.device_id) : undefined
     const areaId = reg?.area_id ?? device?.area_id
     const name = (attrs.friendly_name as string | undefined) || reg?.name || reg?.original_name
 
-    const docs: string[] = []
-    if (name) docs.push(`**${name}**`, '')
     const details: [string, unknown][] = [
       ['Area', areaId && areas.get(areaId)?.name],
       ['Device', device && (device.name_by_user || device.name)],
@@ -49,17 +47,16 @@ export function collectEntities(snapshot: HassSnapshot, options: EntityOptions =
       ['Device class', attrs.device_class],
       ['Unit', attrs.unit_of_measurement],
     ]
-    for (const [k, v] of details) if (v) docs.push(`- ${k}: ${String(v)}`)
-    return { entity_id, docs }
+    const detailLines = details.filter(([, v]) => v).map(([k, v]) => `- ${k}: ${String(v)}`)
+    return { entity_id, docs: joinParagraphs(name ? [`**${name}**`] : [], detailLines) }
   })
 }
 
-/** Lines (unindented) of the `HassEntityIdRegistry` augmentation, for inclusion in the `declare module` block */
-export function entitySection(entities: EntityIdEntry[]): string[] {
-  const lines: string[] = []
-  for (const { entity_id, docs } of entities) {
-    lines.push(...jsdocLines(docs))
-    lines.push(`    ${JSON.stringify(entity_id)}: true;`)
-  }
-  return ['interface HassEntityIdRegistry {', ...lines, '}']
+/** The `HassEntityIdRegistry` augmentation */
+export function entitySection(entities: EntityIdEntry[]): Section {
+  const members = entities.flatMap(({ entity_id, docs }) => [
+    ...jsdocLines(docs),
+    `    ${JSON.stringify(entity_id)}: true;`,
+  ])
+  return { lines: ['interface HassEntityIdRegistry {', ...members, '}'] }
 }
