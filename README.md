@@ -44,6 +44,12 @@ Include the generated file in your `tsconfig.json`:
 { "include": ["src", "src/ha-types.d.ts"] }
 ```
 
+For the types to apply:
+
+- The file must be part of the compilation (`include`/`files`). If it isn't, nothing errors: every type silently falls back to permissive `string`.
+- `ha-typegen` must resolve from the file, as an installed dependency of the same project (one copy).
+- Lint-ignore it: generated code trips rules like `@typescript-eslint/no-empty-object-type`.
+
 ### JS API
 
 ```ts
