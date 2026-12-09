@@ -43,8 +43,17 @@ const connectionErrors: Record<number, string> = {
 function errorMessage(err: unknown): string {
   if (typeof err === 'number') return connectionErrors[err] ?? `error code ${err}`
   if (err instanceof Error) return err.message
-  if (err && typeof err === 'object' && 'message' in err) return String(err.message)
-  return String(err)
+  if (err && typeof err === 'object') {
+    // The lib rejects lost/queued requests with a whole result message: { type: 'result', success: false, error }
+    if ('error' in err && err.error && typeof err.error === 'object') return errorMessage(err.error)
+    if ('message' in err)
+      return 'code' in err ? `${String(err.message)} (${String(err.code)})` : String(err.message)
+  }
+  try {
+    return JSON.stringify(err) ?? String(err)
+  } catch {
+    return String(err)
+  }
 }
 
 async function connect({ url, token }: HassUrlSource): Promise<Connection> {
@@ -55,7 +64,16 @@ async function connect({ url, token }: HassUrlSource): Promise<Connection> {
   }
 }
 
-async function snapshotOf(connection: Connection): Promise<HassSnapshot> {
+/** What to fetch */
+export interface FetchOptions {
+  /** Fetch service schemas (`get_services`); default true. Off → `services` is empty */
+  services?: boolean
+}
+
+async function snapshotOf(
+  connection: Connection,
+  { services: withServices = true }: FetchOptions,
+): Promise<HassSnapshot> {
   const send = async <T>(type: string): Promise<T> => {
     try {
       return await connection.sendMessagePromise<T>({ type })
@@ -70,7 +88,7 @@ async function snapshotOf(connection: Connection): Promise<HassSnapshot> {
     send<HassSnapshot['areas']>('config/area_registry/list'),
     send<HassSnapshot['floors']>('config/floor_registry/list'),
     send<HassSnapshot['labels']>('config/label_registry/list'),
-    send<HassSnapshot['services']>('get_services'),
+    withServices ? send<HassSnapshot['services']>('get_services') : {},
   ])
   return { states, entities, devices, areas, floors, labels, services }
 }
@@ -79,11 +97,11 @@ async function snapshotOf(connection: Connection): Promise<HassSnapshot> {
  * Fetch states, registries and services from a live Home Assistant. A `{ url, token }` source gets its own connection,
  * closed when done; a `{ connection }` source is used as-is and left open.
  */
-export async function fetchSnapshot(source: HassSource): Promise<HassSnapshot> {
-  if ('connection' in source) return snapshotOf(source.connection)
+export async function fetchSnapshot(source: HassSource, options: FetchOptions = {}): Promise<HassSnapshot> {
+  if ('connection' in source) return snapshotOf(source.connection, options)
   const connection = await connect(source)
   try {
-    return await snapshotOf(connection)
+    return await snapshotOf(connection, options)
   } finally {
     connection.close()
   }
@@ -91,5 +109,5 @@ export async function fetchSnapshot(source: HassSource): Promise<HassSnapshot> {
 
 /** Fetch a snapshot from `source` and generate the `.d.ts` text from it (see `ha-typegen/generate`) */
 export async function generate(source: HassSource, options: GenerateOptions = {}): Promise<string> {
-  return generateFromSnapshot(await fetchSnapshot(source), options)
+  return generateFromSnapshot(await fetchSnapshot(source, { services: options.services }), options)
 }

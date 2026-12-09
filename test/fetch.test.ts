@@ -20,7 +20,7 @@ const responses: Record<string, keyof HassSnapshot> = {
   'config/label_registry/list': 'labels',
 }
 
-function fakeConnection(fail?: string) {
+function fakeConnection(fail?: string, rejection: unknown = { code: 'unknown_command', message: 'nope' }) {
   const sent: string[] = []
   const fake = {
     closed: 0,
@@ -29,7 +29,7 @@ function fakeConnection(fail?: string) {
     },
     async sendMessagePromise(msg: { type: string }) {
       sent.push(msg.type)
-      if (msg.type === fail) throw { code: 'unknown_command', message: 'nope' }
+      if (msg.type === fail) throw rejection
       const key = responses[msg.type]
       if (!key) throw new Error(`unexpected ${msg.type}`)
       return snapshotFixture[key]
@@ -63,6 +63,15 @@ describe('fetchSnapshot({ url, token })', () => {
     expect(fake.closed).toBe(1)
   })
 
+  it('reports a lost connection (lib rejects pending requests with a whole result message)', async () => {
+    const lost = { type: 'result', success: false, error: { code: 3, message: 'Connection lost' } }
+    const { connection } = fakeConnection('get_states', lost)
+    vi.mocked(createConnection).mockResolvedValue(connection)
+    await expect(fetchSnapshot({ url: 'http://x', token: 't' })).rejects.toThrow(
+      /get_states.*Connection lost/,
+    )
+  })
+
   it('wraps connection errors with a clear message', async () => {
     vi.mocked(createConnection).mockImplementation(async () => {
       throw 2 // ERR_INVALID_AUTH
@@ -89,6 +98,13 @@ describe('fetchSnapshot({ connection })', () => {
 })
 
 describe('generate(source, options)', () => {
+  it('skips get_services when services are off', async () => {
+    const { sent, connection } = fakeConnection()
+    const out = await generate({ connection }, { services: false })
+    expect(sent).not.toContain('get_services')
+    expect(out).toBe(generatePure({ ...snapshotFixture, services: {} }, { services: false }))
+  })
+
   it('fetches and generates the .d.ts in one call', async () => {
     const { fake, connection } = fakeConnection()
     const options = { labels: ['Lighting'], serviceDomains: ['light'], loose: true }
