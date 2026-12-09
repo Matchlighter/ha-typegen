@@ -1,6 +1,6 @@
 {
   "name": "ha-typegen",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "TypeScript types generated from a live Home Assistant (entities, areas/floors/labels, services)",
   "license": "MIT",
   "type": "module",

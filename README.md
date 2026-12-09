@@ -6,11 +6,88 @@ Extracted from TypeDaemon's entity type generation (`typedaemon/src/plugins/home
 
 ## Design
 
-- **Types-only root export** (`ha-typegen`): empty registry interfaces (`HassEntityIdRegistry`, `HassAreaRegistry`, `HassFloorRegistry`, `HassLabelRegistry`, `HassServiceRegistry`) + helpers (`HassEntityIds`, `HassEntityIdsOf<D>`, `HassEntityIdLike`, `HassEntityRecord<V>`, `HassEntityServiceTarget`, per-domain aliases, service call types). Generated `.d.ts` files `declare module "ha-typegen"` to fill them. This package must be the augmentation target (TS can't augment an interface through a re-exporting module), so consumers (TD, facia) re-export, never redeclare.
+- **Types-only root export** (`ha-typegen`): empty registry interfaces (`HassEntityIdRegistry`, `HassAreaRegistry`, `HassFloorRegistry`, `HassLabelRegistry`, `HassServiceRegistry`, `HassIntegrationEntityRegistry`, `HassTypegenConfig`) + helpers (`HassEntityIds`, `HassEntityIdsOf<D>`, `HassEntityIdLike`, `HassEntityRecord<V>`, `HassEntityServiceTarget`, per-domain aliases, service call types). Generated `.d.ts` files `declare module "ha-typegen"` to fill them. Augmenting through a module that re-exports these types works too, so consumers (TD, facia) re-export, never redeclare the interfaces. Keep one installed copy of `ha-typegen`: with two, the augmentation only reaches one.
 - **Ungenerated = permissive:** with empty registries every helper falls back to `string` / `` `${D}.${string}` `` / untyped service data, so code typechecks before generation.
-- **Suggest by default:** `*Like` types accept known IDs (autocomplete + docs) or any string, so stale or label-filtered types never break a build; strict types stay available for callers that want typo errors.
+- **Strict knowns, configurable unknowns:** misusing a known entity / service / ref (wrong data key, select value, entity domain, ...) is always a type error. Unknowns (not generated, eg filtered out or newer than the types) are errors by default (`strict`); `loose` accepts them too (known ones are still suggested), via `--loose`, the `loose` generator option, or augmenting `HassTypegenConfig` (`{ loose: true }`) by hand.
 - **Layers:**
   1. `ha-typegen`: types (no runtime).
   2. `ha-typegen/generate`: pure `snapshot → entries → .d.ts` text (no I/O).
   3. `ha-typegen/fetch`: snapshot fetcher (home-assistant-js-websocket; states, entity/device/area/floor/label registries, services). Source = `{ url, token }` (own connection, closed after) or `{ connection }` (caller's existing `Connection`, used as-is, left open).
   4. `ha-typegen` CLI: `HASS_URL` / `HASS_TOKEN` → writes the `.d.ts`.
+
+## Usage
+
+```sh
+npm install ha-typegen
+```
+
+### CLI
+
+```sh
+HASS_URL=http://homeassistant.local:8123 HASS_TOKEN=<long-lived token> npx ha-typegen --out src/ha-types.d.ts
+```
+
+- `--out <file>`: output file (default `ha-types.d.ts`)
+- `--url <url>`: Home Assistant URL (overrides `HASS_URL`); the token is env only
+- `--labels <a,b>`: only entities with one of these labels (ID or name)
+- `--domains <a,b>`: only services of these domains
+- `--no-services`: omit service types
+- `--loose`: accept unknown entity IDs, service names and refs
+
+In strict mode (default) `--labels` / `--domains` are allowlists: what they leave out is rejected. Add `--loose` to allow it.
+
+Include the generated file in your `tsconfig.json`:
+
+```json
+{ "include": ["src", "src/ha-types.d.ts"] }
+```
+
+### JS API
+
+```ts
+import { fetchSnapshot, generate } from 'ha-typegen/fetch'
+import { generate as generateFromSnapshot } from 'ha-typegen/generate'
+
+// Source: { url, token } (own connection, closed after) or { connection } (yours, left open)
+const dts = await generate({ url, token }, { labels: ['wt'], loose: false })
+
+// Pure, no I/O
+const snapshot = await fetchSnapshot({ connection })
+const same = generateFromSnapshot(snapshot, { services: false })
+```
+
+Options (`GenerateOptions`): `labels`, `services`, `serviceDomains`, `loose`.
+
+### Consumers
+
+A library built on `ha-typegen` re-exports the types instead of redeclaring them:
+
+```ts
+export type * from 'ha-typegen'
+```
+
+### Types
+
+```ts
+import type {
+  HassEntityIdLike,
+  HassEntityServiceTarget,
+  HassAreaRef,
+  HassServiceNameLike,
+  HassServiceCall,
+  HassServiceResponse,
+} from 'ha-typegen'
+
+const light: HassEntityIdLike<'light'> = 'light.kitchen' // known IDs only (strict); `HassLightIds` etc. per domain
+const area: HassAreaRef = 'Kitchen' // ID, name or alias; `id:kitchen` / `name:Kitchen` force one
+const target: HassEntityServiceTarget<HassEntityIdLike<'light'>> = { entity_id: light, area_id: 'kitchen' }
+
+declare function callService<S extends HassServiceNameLike>(...args: HassServiceCall<S>): Promise<HassServiceResponse<S>>
+await callService('light.turn_on', { brightness: 120 }, target) // data and target typed per service
+```
+
+Also `HassEntityIds`, `HassEntityIdsOf<D>`, `HassEntityRecord<V>`, `HassFloorRef` / `HassLabelRef`, `*Id` / `*Name` / `*Alias` / `*IdLike` / `*RefLike` per area/floor/label, `HassServiceName`, `HassServiceData<S>`, `HassServiceTargetOf<S>`, `HassIntegrationEntityIds<I, D>`.
+
+### Service responses
+
+Service responses are `unknown` unless curated: `weather.get_forecasts`, `calendar.get_events`, `todo.get_items` and `conversation.process` have hand-written types (`src/responses/`, copied from Home Assistant 2026.12.2 sources, so they may drift on HA changes). To add one, write the type in `src/responses/<domain>.ts`, export it from `src/responses/index.ts`, and map `'domain.service'` to its name in `src/responses/table.ts`.
