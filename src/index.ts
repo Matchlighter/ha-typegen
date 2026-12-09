@@ -9,3 +9,4 @@ export type {
 } from './snapshot.js'
 export type * from './entities.js'
 export type * from './refs.js'
+export type * from './services.js'

@@ -1,7 +1,12 @@
+import type { HassService } from 'home-assistant-js-websocket'
 import type { HassSnapshot } from '../../src/snapshot.js'
 
 const ctx = { id: 'c', parent_id: null, user_id: null }
 const t = '2026-01-01T00:00:00+00:00'
+
+/** A collapsible field section, as get_services returns it (not modelled by home-assistant-js-websocket's types) */
+const section = (fields: HassService['fields']) =>
+  ({ collapsed: true, fields }) as unknown as HassService['fields'][string]
 
 /** Realistic, small HA snapshot (also the shape of raw websocket responses). */
 export const snapshotFixture: HassSnapshot = {
@@ -114,6 +119,10 @@ export const snapshotFixture: HassSnapshot = {
             selector: { number: { min: 0, max: 100, unit_of_measurement: '%' } },
           },
           transition: { required: false, selector: { number: { min: 0, max: 300 } } },
+          rgb_color: { example: '[255, 100, 100]', selector: { color_rgb: {} } },
+          flash: { selector: { select: { options: ['long', 'short'] } } },
+          // Collapsed section (get_services nests section fields)
+          advanced_fields: section({ profile: { advanced: true, selector: { text: null } } }),
         },
       },
     },
@@ -123,6 +132,59 @@ export const snapshotFixture: HassSnapshot = {
         target: { entity: [{ domain: ['weather'] }] },
         fields: { type: { required: true, selector: { select: { options: ['daily', 'hourly'] } } } },
         response: { optional: false },
+      },
+    },
+    hue: {
+      flash: {
+        name: 'Flash',
+        target: { entity: [{ integration: 'hue', domain: ['light'] }] },
+        fields: {},
+      },
+    },
+    homeassistant: {
+      reload_all: { name: 'Reload all', description: 'Reload everything.', fields: {} },
+    },
+    test: {
+      everything: {
+        name: 'Everything',
+        description: 'Line one.\nLine two with */ inside.',
+        fields: {
+          enabled: { required: true, selector: { boolean: {} } },
+          message: { required: true, name: 'Message', selector: { text: { multiline: true } } },
+          tags: { selector: { text: { multiple: true } } },
+          mode: {
+            selector: {
+              select: {
+                options: [
+                  { value: 'a', label: 'A' },
+                  { value: 'b', label: 'B' },
+                ],
+              },
+            },
+          },
+          modes: { selector: { select: { options: ['x', 'y'], multiple: true, custom_value: true } } },
+          light: { selector: { entity: { filter: { domain: 'light' } } } },
+          sensors: {
+            selector: { entity: { multiple: true, filter: [{ domain: ['sensor', 'binary_sensor'] }] } },
+          },
+          hue_light: { selector: { entity: { filter: [{ integration: 'hue', domain: 'light' }] } } },
+          any_entity: { selector: { entity: {} } },
+          area: { selector: { area: {} } },
+          areas: { selector: { area: { multiple: true } } },
+          floor: { selector: { floor: {} } },
+          labels: { selector: { label: { multiple: true } } },
+          device: { selector: { device: {} } },
+          delay: { selector: { duration: {} } },
+          at: { selector: { time: {} } },
+          on: { selector: { date: {} } },
+          when: { selector: { datetime: {} } },
+          color: { selector: { color_rgb: {} } },
+          extra: { selector: { object: {} } },
+          weird: { selector: { some_future_selector: {} } },
+          no_selector: {},
+          'odd-key name': { selector: { text: {} } },
+        },
+        response: { optional: true },
       },
     },
   },

@@ -29,9 +29,12 @@ export type HassEntityRecord<V> = { readonly [K in keyof HassEntityIdRegistry]: 
 
 type OneOrMany<T> = T | T[]
 
-/** A service call target (home-assistant-js-websocket's `HassServiceTarget`), with known IDs suggested */
-export interface HassEntityServiceTarget {
-  entity_id?: OneOrMany<HassEntityIdLike>
+/**
+ * A service call target (home-assistant-js-websocket's `HassServiceTarget`), with known IDs suggested.
+ * `E` narrows the suggested entity IDs (eg a service's target filter).
+ */
+export interface HassEntityServiceTarget<E extends string = HassEntityIds> {
+  entity_id?: OneOrMany<StringLike<E>>
   device_id?: OneOrMany<string>
   area_id?: OneOrMany<HassAreaIdLike>
   floor_id?: OneOrMany<HassFloorIdLike>

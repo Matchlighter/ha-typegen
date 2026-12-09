@@ -1,5 +1,6 @@
-/** Lines of an indented (4 spaces) JSDoc block from text lines; comment terminators are escaped. Empty input = no block. */
-export function jsdocLines(docs: string[]): string[] {
+/** Lines of an indented JSDoc block from text lines; comment terminators are escaped. Empty input = no block. */
+export function jsdocLines(docs: string[], indent = 4): string[] {
   if (!docs.length) return []
-  return ['    /**', ...docs.map((d) => `     * ${d.replaceAll('*/', '*\\/')}`.trimEnd()), '     */']
+  const pad = ' '.repeat(indent)
+  return [`${pad}/**`, ...docs.map((d) => `${pad} * ${d.replaceAll('*/', '*\\/')}`.trimEnd()), `${pad} */`]
 }

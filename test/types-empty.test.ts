@@ -17,6 +17,14 @@ import type {
   HassLabelRefLike,
   HassLightIds,
   HassSensorIds,
+  HassServiceCall,
+  HassServiceData,
+  HassServiceName,
+  HassServiceNameLike,
+  HassServiceResponse,
+  HassServiceTargetOf,
+  HassIntegrationEntityIds,
+  HassDuration,
 } from '../src/index.js'
 
 describe('empty registries (ungenerated = permissive)', () => {
@@ -46,5 +54,36 @@ describe('empty registries (ungenerated = permissive)', () => {
     expectTypeOf<'Kitchen'>().toExtend<HassAreaRefLike>()
     expectTypeOf<'name:Ground'>().toExtend<HassFloorRefLike>()
     expectTypeOf<'id:x'>().toExtend<HassLabelRefLike>()
+  })
+})
+
+describe('empty service registry (ungenerated = permissive)', () => {
+  it('service names are any `domain.service`', () => {
+    expectTypeOf<HassServiceName>().toEqualTypeOf<`${string}.${string}`>()
+    expectTypeOf<'light.turn_on'>().toExtend<HassServiceNameLike>()
+  })
+
+  it('data is an untyped record, target the generic target, response unknown', () => {
+    expectTypeOf<HassServiceData<'light.turn_on'>>().toEqualTypeOf<Record<string, unknown>>()
+    expectTypeOf<HassServiceTargetOf<'light.turn_on'>>().toEqualTypeOf<HassEntityServiceTarget>()
+    expectTypeOf<HassServiceResponse<'light.turn_on'>>().toBeUnknown()
+  })
+
+  it('call args: service, optional data, optional target', () => {
+    expectTypeOf<['light.turn_on']>().toExtend<HassServiceCall<'light.turn_on'>>()
+    expectTypeOf<['light.turn_on', { brightness: 1 }, { entity_id: 'light.x' }]>().toExtend<
+      HassServiceCall<'light.turn_on'>
+    >()
+  })
+
+  it('integration entity ids fall back to the domain', () => {
+    expectTypeOf<HassIntegrationEntityIds<'hue', 'light'>>().toEqualTypeOf<`light.${string}`>()
+    expectTypeOf<HassIntegrationEntityIds<'hue'>>().toEqualTypeOf<string>()
+  })
+
+  it('duration accepts HA forms', () => {
+    expectTypeOf<'00:01:00'>().toExtend<HassDuration>()
+    expectTypeOf<90>().toExtend<HassDuration>()
+    expectTypeOf<{ minutes: 1; seconds: 30 }>().toExtend<HassDuration>()
   })
 })

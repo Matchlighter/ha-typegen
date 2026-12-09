@@ -16,6 +16,14 @@ import type {
   HassLabelRef,
   HassLightIds,
   HassSwitchIds,
+  HassIntegrationEntityIds,
+  HassServiceCall,
+  HassServiceData,
+  HassServiceName,
+  HassServiceNameLike,
+  HassServiceResponse,
+  HassServiceTargetOf,
+  StringLike,
 } from 'ha-typegen'
 
 declare module 'ha-typegen' {
@@ -33,6 +41,23 @@ declare module 'ha-typegen' {
   }
   interface HassLabelRegistry {
     wt_default: { name: 'wt-secondary'; color: 'red' }
+  }
+  interface HassIntegrationEntityRegistry {
+    hue: 'light.kitchen' | 'sensor.temp'
+  }
+  interface HassServiceRegistry {
+    'light.turn_on': {
+      data: { brightness?: number }
+      target: HassEntityServiceTarget<HassEntityIdsOf<'light'>>
+    }
+    'weather.get_forecasts': {
+      data: { type: 'daily' | 'hourly' }
+      target: HassEntityServiceTarget<HassEntityIdsOf<'weather'>>
+      response: unknown
+    }
+    'notify.send': {
+      data: { message: string; target?: StringLike<HassIntegrationEntityIds<'hue', 'light'>>[] }
+    }
   }
 }
 
@@ -73,3 +98,34 @@ expectTypeOf<{
   area_id: 'kitchen'
   floor_id: 'x'
 }>().toExtend<HassEntityServiceTarget>()
+
+// Services: known names, typed data/target/response, call tuple; unknown services stay permissive.
+expectTypeOf<HassServiceName>().toEqualTypeOf<'light.turn_on' | 'weather.get_forecasts' | 'notify.send'>()
+expectTypeOf<'other.thing'>().not.toExtend<HassServiceName>()
+expectTypeOf<'other.thing'>().toExtend<HassServiceNameLike>()
+expectTypeOf<HassServiceTargetOf<'notify.send'>>().toBeNever()
+expectTypeOf<HassServiceResponse<'light.turn_on'>>().toBeNever()
+expectTypeOf<HassServiceResponse<'weather.get_forecasts'>>().toBeUnknown()
+expectTypeOf<HassServiceData<'other.thing'>>().toEqualTypeOf<Record<string, unknown>>()
+// Target fields are accepted in data for target services
+expectTypeOf<{ brightness: 5; entity_id: 'light.kitchen' }>().toExtend<HassServiceData<'light.turn_on'>>()
+expectTypeOf<{ brightness: 'x' }>().not.toExtend<HassServiceData<'light.turn_on'>>()
+// @ts-expect-error no target fields for services without a target
+export const noTarget: HassServiceData<'notify.send'> = { message: 'hi', entity_id: 'light.kitchen' }
+// Call tuple: data optional unless it has required fields; target only where the service takes one
+expectTypeOf<['light.turn_on']>().toExtend<HassServiceCall<'light.turn_on'>>()
+expectTypeOf<['light.turn_on', { brightness: 1 }, { entity_id: 'light.kitchen' }]>().toExtend<
+  HassServiceCall<'light.turn_on'>
+>()
+expectTypeOf<['weather.get_forecasts']>().not.toExtend<HassServiceCall<'weather.get_forecasts'>>()
+expectTypeOf<['weather.get_forecasts', { type: 'daily' }]>().toExtend<
+  HassServiceCall<'weather.get_forecasts'>
+>()
+expectTypeOf<['notify.send', { message: 'x' }, { area_id: 'x' }]>().not.toExtend<
+  HassServiceCall<'notify.send'>
+>()
+expectTypeOf<['other.thing', { a: 1 }, { area_id: 'x' }]>().toExtend<HassServiceCall<'other.thing'>>()
+// Integration entity ids: generated integrations narrow (by domain); others fall back to the domain
+expectTypeOf<HassIntegrationEntityIds<'hue', 'light'>>().toEqualTypeOf<'light.kitchen'>()
+expectTypeOf<HassIntegrationEntityIds<'hue'>>().toEqualTypeOf<'light.kitchen' | 'sensor.temp'>()
+expectTypeOf<HassIntegrationEntityIds<'zha', 'light'>>().toEqualTypeOf<'light.kitchen' | 'light.office'>()
