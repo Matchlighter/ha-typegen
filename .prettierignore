@@ -1,0 +1,8 @@
+dist
+package-lock.json
+.beads
+.agents
+.claude
+.codex
+.cursor
+*.md
