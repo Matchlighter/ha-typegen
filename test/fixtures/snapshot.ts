@@ -12,6 +12,14 @@ const section = (fields: HassService['fields']) =>
 export const snapshotFixture: HassSnapshot = {
   states: [
     {
+      entity_id: 'weather.home',
+      state: 'sunny',
+      last_changed: t,
+      last_updated: t,
+      context: ctx,
+      attributes: { friendly_name: 'Home' },
+    },
+    {
       entity_id: 'light.kitchen_ceiling',
       state: 'on',
       last_changed: t,
@@ -46,6 +54,20 @@ export const snapshotFixture: HassSnapshot = {
     },
   ],
   entities: [
+    {
+      entity_id: 'weather.home',
+      name: 'Home',
+      original_name: 'Home',
+      platform: 'met',
+      device_id: null,
+      area_id: null,
+      labels: [],
+      disabled_by: null,
+      hidden_by: null,
+      entity_category: null,
+      unique_id: 'met-home',
+      has_entity_name: false,
+    },
     {
       entity_id: 'light.kitchen_ceiling',
       name: null,

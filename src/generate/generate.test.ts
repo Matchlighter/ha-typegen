@@ -169,7 +169,8 @@ export const checks: true[] = [
   {} as Equal<Required<T.HassServiceTargetOf<'hue.flash'>>['entity_id'], Lights | Lights[]>,
   {} as Equal<T.HassServiceTargetOf<'test.everything'>, never>,
   {} as Equal<T.HassServiceTargetOf<'homeassistant.reload_all'>, never>,
-  {} as Equal<T.HassServiceResponse<'weather.get_forecasts'>, unknown>,
+  {} as Equal<T.HassServiceResponse<'weather.get_forecasts'>, T.HassWeatherForecastsResponse>,
+  {} as Equal<NonNullable<T.HassWeatherForecastsResponse[keyof T.HassWeatherForecastsResponse]>['forecast'][number], T.HassWeatherForecast>,
   {} as Equal<T.HassServiceResponse<'test.everything'>, unknown>,
   {} as Equal<T.HassServiceResponse<'light.turn_on'>, never>,
 ]

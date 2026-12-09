@@ -4,6 +4,7 @@ import type { EntityIdEntry } from './entities.js'
 import { jsdocLines, joinParagraphs } from './jsdoc.js'
 import type { Section } from './section.js'
 import { isObject, json, SelectorTypeMapper } from './selector.js'
+import { responseTypes } from '../responses/table.js'
 import { byCodePoint } from './util.js'
 
 export interface ServiceOptions {
@@ -42,6 +43,14 @@ function fieldDocs(f: Field): string[] {
   return joinParagraphs(...nameAndDescription(f), lines)
 }
 
+/** Curated response type for service `name` (recording it for import), else `unknown` */
+function responseType(name: string, imports: Set<string>): string {
+  const type = responseTypes[name]
+  if (!type) return 'unknown'
+  imports.add(type)
+  return type
+}
+
 function unionLines(key: string, members: string[]): string[] {
   if (!members.length) return [`    ${key}: never;`]
   if (members.length <= 3) return [`    ${key}: ${members.join(' | ')};`]
@@ -60,6 +69,7 @@ export function serviceSection(
   if (options.services === false) return { lines: [] }
   const wanted = options.serviceDomains?.length ? new Set(options.serviceDomains) : undefined
   const mapper = new SelectorTypeMapper()
+  const responseImports = new Set<string>()
 
   const services: [string, HassService][] = Object.entries(snapshot.services)
     .filter(([domain]) => !wanted || wanted.has(domain))
@@ -81,13 +91,13 @@ export function serviceSection(
       `    ${json(name)}: {`,
       ...(fields.length ? ['        data: {', ...fields, '        };'] : ['        data: {};']),
       ...(s.target != null ? [`        target: ${mapper.target(s.target)};`] : []),
-      ...(s.response ? ['        response: unknown;'] : []),
+      ...(s.response ? [`        response: ${responseType(name, responseImports)};`] : []),
       '    };',
     ]
   })
 
   const section = ['interface HassServiceRegistry {', ...lines, '}']
-  const imports = [...mapper.helpers]
+  const imports = [...mapper.helpers, ...responseImports]
   if (!mapper.integrations.size) return { imports, lines: section }
 
   const included = new Set(entities.map((e) => e.entity_id))
