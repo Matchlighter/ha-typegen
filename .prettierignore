@@ -6,3 +6,4 @@ package-lock.json
 .codex
 .cursor
 *.md
+ha-types.d.ts

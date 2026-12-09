@@ -21,6 +21,8 @@ Extracted from TypeDaemon's entity type generation (`typedaemon/src/plugins/home
 npm install ha-typegen
 ```
 
+Node 22, 24 or ≥26 (not 25). The fetch uses Node's built-in WebSocket, and Node 25 bundles undici 7.24.x, which drops any message over 4 MiB decompressed (close code 1006, surfacing as `Connection lost`). Home Assistant batches the fetch's responses into one frame, so a mid-sized install already exceeds that. Other lines cap at 128 MiB. A `{ connection }` source uses your socket and its limits.
+
 ### CLI
 
 ```sh
