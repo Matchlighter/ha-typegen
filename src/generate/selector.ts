@@ -86,7 +86,10 @@ export class SelectorTypeMapper {
     return name
   }
 
-  /** Type expression of the entity IDs matching any of `filters`; `undefined` if they don't narrow (any entity) */
+  /**
+   * Type expression of the entity IDs accepted for `filters` (any filter may match), per mode (`*Like` types);
+   * `undefined` if they don't narrow (any entity)
+   */
   private entityIds(filters: EntityFilter[], include: string[] = []): string | undefined {
     const types = new Set<string>()
     for (const f of filters.length ? filters : [{}]) {
@@ -97,9 +100,9 @@ export class SelectorTypeMapper {
         const args = domains.length
           ? domains.map((d) => `<${integration}, ${json(d)}>`)
           : [`<${integration}>`]
-        for (const a of args) types.add(`${this.ref('HassIntegrationEntityIds')}${a}`)
+        for (const a of args) types.add(`${this.ref('HassIntegrationEntityIdLike')}${a}`)
       } else if (domains.length) {
-        for (const d of domains) types.add(`${this.ref('HassEntityIdsOf')}<${json(d)}>`)
+        for (const d of domains) types.add(`${this.ref('HassEntityIdLike')}<${json(d)}>`)
       } else {
         return undefined
       }
@@ -140,7 +143,7 @@ export class SelectorTypeMapper {
         // Legacy form: filter keys directly on the selector config
         const filters = 'filter' in config ? toArray(config.filter as EntityFilter) : [config as EntityFilter]
         const ids = this.entityIds(filters, toArray(config.include_entities as string[]))
-        return orMany(ids ? `${this.ref('StringLike')}<${ids}>` : this.ref('HassEntityIdLike'))
+        return orMany(ids ?? this.ref('HassEntityIdLike'))
       }
       case 'target':
         return this.target(config)

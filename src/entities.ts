@@ -1,5 +1,6 @@
 // Entity ID registry + helpers (ported from TypeDaemon's entity_ids.ts). Types only.
-import type { HassAreaIdLike, HassFloorIdLike, HassLabelIdLike, StringLike } from './refs.js'
+import type { HassIdLike, HassLooseMode } from './config.js'
+import type { HassAreaIdLike, HassFloorIdLike, HassLabelIdLike } from './refs.js'
 
 /**
  * Entity IDs of the user's Home Assistant, keyed by entity ID.
@@ -19,22 +20,33 @@ export type HassEntityIdsOf<D extends string> = [KnownHassEntityIds] extends [ne
   ? `${D}.${string}`
   : Extract<KnownHassEntityIds, `${D}.${string}`>
 
-/** An entity ID; known IDs are suggested, but any string is accepted (eg for entities excluded from generation) */
-export type HassEntityIdLike = StringLike<HassEntityIds>
+/**
+ * An entity ID (of domain `D`, if given) as accepted input: known IDs; in loose mode (see `HassTypegenConfig`) any
+ * entity ID too (any `D.*` if `D` is given), so known IDs of another domain are still rejected.
+ */
+export type HassEntityIdLike<D extends string = string> = string extends D
+  ? HassIdLike<HassEntityIds>
+  : HassIdLike<HassEntityIdsOf<D>, `${D}.${string}`>
 
-/** A record keyed by entity ID. Known IDs are suggested (with their generated docs), but any string may be used */
-export type HassEntityRecord<V> = { readonly [K in keyof HassEntityIdRegistry]: V } & {
-  readonly [entity_id: string]: V
-}
+/** Unknown entity IDs are accepted: loose mode, or entity types not generated */
+type OtherIdsAllowed = [KnownHassEntityIds] extends [never] ? true : HassLooseMode
+
+/**
+ * A record keyed by entity ID, with every known ID (and its generated docs). Other keys are accepted only in loose mode
+ * or until entity types have been generated.
+ */
+export type HassEntityRecord<V> = {
+  readonly [K in keyof HassEntityIdRegistry]: V
+} & (OtherIdsAllowed extends true ? { readonly [entity_id: string]: V } : unknown)
 
 type OneOrMany<T> = T | T[]
 
 /**
- * A service call target (home-assistant-js-websocket's `HassServiceTarget`), with known IDs suggested.
- * `E` narrows the suggested entity IDs (eg a service's target filter).
+ * A service call target (home-assistant-js-websocket's `HassServiceTarget`), accepting IDs per mode (see the `*Like`
+ * types). `E` is the accepted entity IDs (eg `HassEntityIdLike<'light'>` for a service's target filter).
  */
-export interface HassEntityServiceTarget<E extends string = HassEntityIds> {
-  entity_id?: OneOrMany<StringLike<E>>
+export interface HassEntityServiceTarget<E extends string = HassEntityIdLike> {
+  entity_id?: OneOrMany<E>
   device_id?: OneOrMany<string>
   area_id?: OneOrMany<HassAreaIdLike>
   floor_id?: OneOrMany<HassFloorIdLike>

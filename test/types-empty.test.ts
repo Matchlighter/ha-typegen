@@ -25,6 +25,8 @@ import type {
   HassServiceTargetOf,
   HassIntegrationEntityIds,
   HassDuration,
+  HassIntegrationEntityIdLike,
+  HassLooseMode,
 } from '../src/index.js'
 
 describe('empty registries (ungenerated = permissive)', () => {
@@ -34,6 +36,13 @@ describe('empty registries (ungenerated = permissive)', () => {
     expectTypeOf<HassLightIds>().toEqualTypeOf<`light.${string}`>()
     expectTypeOf<HassSensorIds>().toEqualTypeOf<`sensor.${string}`>()
     expectTypeOf<'whatever'>().toExtend<HassEntityIdLike>()
+    expectTypeOf<HassEntityIdLike<'light'>>().toEqualTypeOf<`light.${string}`>()
+  })
+
+  it('default mode is strict, yet permissive while ungenerated', () => {
+    expectTypeOf<HassLooseMode>().toEqualTypeOf<false>()
+    expectTypeOf<'any.service'>().toExtend<HassServiceNameLike>()
+    expectTypeOf<'whatever'>().toExtend<HassAreaRefLike>()
   })
 
   it('entity records accept any key', () => {
@@ -79,6 +88,7 @@ describe('empty service registry (ungenerated = permissive)', () => {
   it('integration entity ids fall back to the domain', () => {
     expectTypeOf<HassIntegrationEntityIds<'hue', 'light'>>().toEqualTypeOf<`light.${string}`>()
     expectTypeOf<HassIntegrationEntityIds<'hue'>>().toEqualTypeOf<string>()
+    expectTypeOf<HassIntegrationEntityIdLike<'hue', 'light'>>().toEqualTypeOf<`light.${string}`>()
   })
 
   it('duration accepts HA forms', () => {

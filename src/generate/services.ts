@@ -9,7 +9,7 @@ import { byCodePoint } from './util.js'
 export interface ServiceOptions {
   /** Generate service types (default `true`); `false` omits `HassServiceRegistry` entirely (CLI `--no-services`) */
   services?: boolean
-  /** Only include services of these domains. Empty/unset = all. */
+  /** Only include services of these domains. Empty/unset = all. In strict mode, others are not callable. */
   serviceDomains?: string[]
 }
 

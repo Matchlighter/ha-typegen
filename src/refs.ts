@@ -1,5 +1,6 @@
 // Area/floor/label registries + ref types. Types only. Registries are empty here; the generated `.d.ts` augments them
 // (`declare module 'ha-typegen'`) with `id: { name, aliases? }` entries.
+import type { HassIdLike } from './config.js'
 
 /** Areas of the user's Home Assistant, keyed by area ID. Empty until generated. */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
@@ -12,9 +13,6 @@ export interface HassFloorRegistry {}
 /** Labels of the user's Home Assistant, keyed by label ID. Empty until generated. */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface HassLabelRegistry {}
-
-/** Suggests `T` but accepts any string. */
-export type StringLike<T extends string> = T | (string & {})
 
 type KnownIds<R> = keyof R & string
 type KnownNames<R> = {
@@ -41,10 +39,10 @@ export type HassAreaId = HassRegistryId<HassAreaRegistry>
 export type HassAreaName = HassRegistryName<HassAreaRegistry>
 /** An area ID or name (`id:` / `name:` force one); typos are errors once generated. */
 export type HassAreaRef = HassRegistryRef<HassAreaRegistry>
-/** An area ID; known IDs are suggested, any string accepted. */
-export type HassAreaIdLike = StringLike<HassAreaId>
-/** An area ref ({@link HassAreaRef}); known refs are suggested, any string accepted. */
-export type HassAreaRefLike = StringLike<HassAreaRef>
+/** An area ID as accepted input: known IDs; in loose mode any string too (see {@link HassTypegenConfig}). */
+export type HassAreaIdLike = HassIdLike<HassAreaId>
+/** An area ref ({@link HassAreaRef}) as accepted input: known refs; in loose mode any string too. */
+export type HassAreaRefLike = HassIdLike<HassAreaRef>
 
 /** Known floor IDs (any `string` until generated). */
 export type HassFloorId = HassRegistryId<HassFloorRegistry>
@@ -52,10 +50,10 @@ export type HassFloorId = HassRegistryId<HassFloorRegistry>
 export type HassFloorName = HassRegistryName<HassFloorRegistry>
 /** A floor ID or name (`id:` / `name:` force one); typos are errors once generated. */
 export type HassFloorRef = HassRegistryRef<HassFloorRegistry>
-/** A floor ID; known IDs are suggested, any string accepted. */
-export type HassFloorIdLike = StringLike<HassFloorId>
-/** A floor ref ({@link HassFloorRef}); known refs are suggested, any string accepted. */
-export type HassFloorRefLike = StringLike<HassFloorRef>
+/** A floor ID as accepted input: known IDs; in loose mode any string too (see {@link HassTypegenConfig}). */
+export type HassFloorIdLike = HassIdLike<HassFloorId>
+/** A floor ref ({@link HassFloorRef}) as accepted input: known refs; in loose mode any string too. */
+export type HassFloorRefLike = HassIdLike<HassFloorRef>
 
 /** Known label IDs (any `string` until generated). */
 export type HassLabelId = HassRegistryId<HassLabelRegistry>
@@ -63,7 +61,7 @@ export type HassLabelId = HassRegistryId<HassLabelRegistry>
 export type HassLabelName = HassRegistryName<HassLabelRegistry>
 /** A label ID or name (`id:` / `name:` force one); typos are errors once generated. */
 export type HassLabelRef = HassRegistryRef<HassLabelRegistry>
-/** A label ID; known IDs are suggested, any string accepted. */
-export type HassLabelIdLike = StringLike<HassLabelId>
-/** A label ref ({@link HassLabelRef}); known refs are suggested, any string accepted. */
-export type HassLabelRefLike = StringLike<HassLabelRef>
+/** A label ID as accepted input: known IDs; in loose mode any string too (see {@link HassTypegenConfig}). */
+export type HassLabelIdLike = HassIdLike<HassLabelId>
+/** A label ref ({@link HassLabelRef}) as accepted input: known refs; in loose mode any string too. */
+export type HassLabelRefLike = HassIdLike<HassLabelRef>

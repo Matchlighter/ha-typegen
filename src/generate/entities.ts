@@ -4,7 +4,10 @@ import type { Section } from './section.js'
 import { byCodePoint, byId } from './util.js'
 
 export interface EntityOptions {
-  /** Only include entities with at least one of these labels (by label ID or name). Empty/unset = all. */
+  /**
+   * Only include entities with at least one of these labels (by label ID or name). Empty/unset = all. In strict mode
+   * this is an allowlist: entities left out are type errors (use `loose` to accept them).
+   */
   labels?: string[]
 }
 

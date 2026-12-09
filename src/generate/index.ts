@@ -3,6 +3,7 @@ import type { HassSnapshot } from '../snapshot.js'
 import { collectEntities, entitySection, type EntityOptions } from './entities.js'
 import { registrySection } from './registries.js'
 import { serviceSection, type ServiceOptions } from './services.js'
+import type { Section } from './section.js'
 import { byCodePoint } from './util.js'
 
 export { collectEntities, entitySection } from './entities.js'
@@ -12,12 +13,26 @@ export type { EntityIdEntry, EntityOptions } from './entities.js'
 export type { Section } from './section.js'
 export type { ServiceOptions } from './services.js'
 
-export type GenerateOptions = EntityOptions & ServiceOptions
+export interface ModeOptions {
+  /**
+   * Loose mode (CLI `--loose`): emit `HassTypegenConfig { loose: true }`, so unknown entity IDs, service names and
+   * area/floor/label refs are accepted (known ones are still checked). Default: strict, unknowns are type errors.
+   */
+  loose?: boolean
+}
+
+export type GenerateOptions = EntityOptions & ServiceOptions & ModeOptions
+
+/** The `HassTypegenConfig` augmentation: loose mode only (strict is the default; omitting it lets consumers opt in) */
+function configSection({ loose }: ModeOptions): Section {
+  return { lines: loose ? ['interface HassTypegenConfig {', '    loose: true;', '}'] : [] }
+}
 
 /** Generate the `.d.ts` text augmenting `ha-typegen`'s registries from a snapshot */
 export function generate(snapshot: HassSnapshot, options: GenerateOptions = {}): string {
   const entities = collectEntities(snapshot, options)
   const sections = [
+    configSection(options),
     entitySection(entities),
     registrySection(snapshot),
     serviceSection(snapshot, entities, options),

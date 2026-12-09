@@ -64,6 +64,52 @@ export { a, b, c, area1, area2, area3, area4, area5, floor1, floor2, label1, lab
       expect(out).toMatch(/interface HassIntegrationEntityRegistry \{\n\s+"hue": "light.kitchen_ceiling";/)
     })
 
+    it('strict by default: unknown entities/services rejected, knowns checked (needs a prior build)', () => {
+      expect(out).not.toContain('HassTypegenConfig')
+      compile(
+        out,
+        `import type * as T from 'ha-typegen'
+declare function call<S extends T.HassServiceNameLike>(...args: T.HassServiceCall<S>): void
+call('light.turn_on', { brightness_pct: 1 }, { entity_id: 'light.kitchen_ceiling' })
+// @ts-expect-error unknown service
+call('light.turn_off')
+// @ts-expect-error unknown entity in target
+call('light.turn_on', {}, { entity_id: 'light.other' })
+// @ts-expect-error known entity of another domain in target
+call('light.turn_on', {}, { entity_id: 'sensor.living_room_temperature' })
+// @ts-expect-error unknown area
+call('light.turn_on', {}, { area_id: 'attic' })
+// @ts-expect-error unknown select value
+call('light.turn_on', { flash: 'medium' })
+export const ok: T.HassServiceData<'test.everything'> = { enabled: true, message: 'm', light: 'light.kitchen_ceiling' }
+// @ts-expect-error unknown entity in a domain-filtered field
+export const bad: T.HassServiceData<'test.everything'> = { enabled: true, message: 'm', light: 'light.other' }
+`,
+      )
+    })
+
+    it('loose option: unknowns accepted, knowns still checked (needs a prior build)', () => {
+      const loose = generate(snapshotFixture, { loose: true })
+      expect(loose).toMatch(/interface HassTypegenConfig \{\n\s+loose: true;\n\s+\}/)
+      compile(
+        loose,
+        `import type * as T from 'ha-typegen'
+declare function call<S extends T.HassServiceNameLike>(...args: T.HassServiceCall<S>): void
+call('light.turn_off', { anything: 1 }, { entity_id: 'light.whatever' })
+call('light.turn_on', {}, { entity_id: 'light.other', area_id: 'attic' })
+// @ts-expect-error known entity of another domain in target
+call('light.turn_on', {}, { entity_id: 'sensor.living_room_temperature' })
+// @ts-expect-error unknown select value
+call('light.turn_on', { flash: 'medium' })
+// @ts-expect-error unknown key on a known service
+call('light.turn_on', { nope: 1 })
+export const ok: T.HassServiceData<'test.everything'> = { enabled: true, message: 'm', light: 'light.other' }
+// @ts-expect-error known entity of another domain in a domain-filtered field
+export const bad: T.HassServiceData<'test.everything'> = { enabled: true, message: 'm', light: 'sensor.living_room_temperature' }
+`,
+      )
+    })
+
     it('can be disabled or filtered by domain', () => {
       const none = generate(snapshotFixture, { services: false })
       expect(none).not.toContain('HassServiceRegistry')
@@ -81,7 +127,7 @@ type Equal<A, B> = (<X>() => X extends A ? 1 : 2) extends <X>() => X extends B ?
 type D = Required<T.HassServiceData<'test.everything'>>
 type Opt<K extends keyof T.HassServiceData<'test.everything'>> =
   {} extends Pick<T.HassServiceData<'test.everything'>, K> ? true : false
-type Lights = T.StringLike<'light.kitchen_ceiling'>
+type Lights = 'light.kitchen_ceiling'
 export const checks: true[] = [
   {} as Equal<T.HassServiceName, 'homeassistant.reload_all' | 'hue.flash' | 'light.turn_on' | 'test.everything' | 'weather.get_forecasts'>,
   {} as Equal<D['enabled'], boolean>,
@@ -93,7 +139,7 @@ export const checks: true[] = [
   {} as Equal<D['mode'], 'a' | 'b'>,
   {} as Equal<D['modes'], T.StringLike<'x' | 'y'>[]>,
   {} as Equal<D['light'], Lights>,
-  {} as Equal<D['sensors'], T.StringLike<'sensor.living_room_temperature'>[]>,
+  {} as Equal<D['sensors'], 'sensor.living_room_temperature'[]>,
   {} as Equal<D['hue_light'], Lights>,
   {} as Equal<D['any_entity'], T.HassEntityIdLike>,
   {} as Equal<D['area'], T.HassAreaIdLike>,
@@ -114,8 +160,8 @@ export const checks: true[] = [
   {} as Equal<Required<T.HassServiceData<'light.turn_on'>>['flash'], 'long' | 'short'>,
   {} as Equal<Required<T.HassServiceData<'light.turn_on'>>['rgb_color'], T.HassColorRGB>,
   {} as Equal<T.HassServiceData<'weather.get_forecasts'>['type'], 'daily' | 'hourly'>,
-  {} as Equal<T.HassServiceTargetOf<'light.turn_on'>, T.HassEntityServiceTarget<'light.kitchen_ceiling'>>,
-  {} as Equal<T.HassServiceTargetOf<'hue.flash'>, T.HassEntityServiceTarget<'light.kitchen_ceiling'>>,
+  {} as Equal<Required<T.HassServiceTargetOf<'light.turn_on'>>['entity_id'], Lights | Lights[]>,
+  {} as Equal<Required<T.HassServiceTargetOf<'hue.flash'>>['entity_id'], Lights | Lights[]>,
   {} as Equal<T.HassServiceTargetOf<'test.everything'>, never>,
   {} as Equal<T.HassServiceTargetOf<'homeassistant.reload_all'>, never>,
   {} as Equal<T.HassServiceResponse<'weather.get_forecasts'>, unknown>,

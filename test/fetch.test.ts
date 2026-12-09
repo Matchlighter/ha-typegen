@@ -91,8 +91,10 @@ describe('fetchSnapshot({ connection })', () => {
 describe('generate(source, options)', () => {
   it('fetches and generates the .d.ts in one call', async () => {
     const { fake, connection } = fakeConnection()
-    const options = { labels: ['Lighting'], serviceDomains: ['light'] }
-    expect(await generate({ connection }, options)).toBe(generatePure(snapshotFixture, options))
+    const options = { labels: ['Lighting'], serviceDomains: ['light'], loose: true }
+    const out = await generate({ connection }, options)
+    expect(out).toBe(generatePure(snapshotFixture, options))
+    expect(out).toContain('loose: true')
     expect(fake.closed).toBe(0)
   })
 

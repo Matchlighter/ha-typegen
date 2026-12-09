@@ -23,7 +23,7 @@ function registry(name: string, items: RegistryItem[]): string[] {
 
 /**
  * `HassAreaRegistry` / `HassFloorRegistry` / `HassLabelRegistry` augmentations (`id: { name, aliases? }`).
- * Not label-filtered: refs should cover everything, since `*Like` types are lenient anyway.
+ * Not label-filtered: refs cover every area/floor/label (unknown refs are type errors in strict mode).
  */
 export function registrySection(snapshot: HassSnapshot): Section {
   const floors = byId(snapshot.floors, (f) => f.floor_id)

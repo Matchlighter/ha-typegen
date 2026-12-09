@@ -26,7 +26,13 @@ Options:
   --labels <a,b>     Only include entities with one of these labels (ID or name)
   --domains <a,b>    Only include services of these domains
   --no-services      Omit service types
+  --loose            Accept unknown entity IDs, service names and area/floor/label
+                     refs (known ones are still checked)
   -h, --help         Show this help
+
+Strict by default: anything not generated is a type error, so --labels and
+--domains act as allowlists (entities/services left out are rejected). Add
+--loose to allow them.
 `
 
 const list = (v: string | undefined) =>
@@ -57,6 +63,7 @@ export async function run(
         labels: { type: 'string' },
         domains: { type: 'string' },
         'no-services': { type: 'boolean' },
+        loose: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
     }))
@@ -83,6 +90,7 @@ export async function run(
         labels: list(values.labels),
         services: !values['no-services'],
         serviceDomains: list(values.domains),
+        loose: !!values.loose,
       },
     )
   } catch (err) {

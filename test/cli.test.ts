@@ -56,10 +56,20 @@ describe('cli run', () => {
     )
   })
 
+  it('--loose generates loose types', async () => {
+    const { deps, calls } = setup()
+    expect(await run(['--loose'], env, deps)).toBe(0)
+    expect(calls.writes[0]?.[1]).toBe(
+      generate(snapshotFixture, { labels: [], services: true, serviceDomains: [], loose: true }),
+    )
+    expect(calls.writes[0]?.[1]).toContain('loose: true')
+  })
+
   it('--help prints usage, exit 0, no fetch', async () => {
     const { deps, calls, out } = setup()
     expect(await run(['--help'], {}, deps)).toBe(0)
     expect(out.join('')).toContain('Usage: ha-typegen')
+    expect(out.join('')).toContain('--loose')
     expect(calls.fetch).toEqual([])
   })
 
