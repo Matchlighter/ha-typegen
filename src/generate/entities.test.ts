@@ -83,7 +83,7 @@ describe('collectEntities', () => {
 
   it('falls back to the device area when the entity has none', () => {
     const e = collectEntities(snapshotFixture).find((e) => e.entity_id === 'light.kitchen_ceiling')
-    expect(e?.docs).toContain('- Area: Kitchen')
+    expect(e?.docs).toContain('- Area: Kitchen (device)')
   })
 
   it('prefers the device name_by_user', () => {

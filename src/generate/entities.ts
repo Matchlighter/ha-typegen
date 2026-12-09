@@ -39,11 +39,13 @@ export function collectEntities(snapshot: HassSnapshot, options: EntityOptions =
     const attrs = states.get(entity_id)?.attributes ?? {}
     const reg = registry.get(entity_id)
     const device = reg?.device_id ? devices.get(reg.device_id) : undefined
-    const areaId = reg?.area_id ?? device?.area_id
+    const ownArea = reg?.area_id ? areas.get(reg.area_id)?.name : undefined
+    const deviceArea = device?.area_id ? areas.get(device.area_id)?.name : undefined
+    const area = reg?.area_id ? ownArea : deviceArea && `${deviceArea} (device)`
     const name = (attrs.friendly_name as string | undefined) || reg?.name || reg?.original_name
 
     const details: [string, unknown][] = [
-      ['Area', areaId && areas.get(areaId)?.name],
+      ['Area', area],
       ['Device', device && (device.name_by_user || device.name)],
       ['Integration', reg?.platform],
       ['Labels', reg?.labels.map((l) => labels.get(l)?.name ?? l).join(', ')],
