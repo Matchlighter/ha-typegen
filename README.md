@@ -2,7 +2,7 @@
 
 TypeScript type hints generated from a live Home Assistant: entity IDs (per domain, with JSDoc from the registries), area / floor / label refs, and service calls (data fields from service schemas/selectors, `target`, responses).
 
-Extracted from TypeDaemon's entity type generation (`typedaemon/src/plugins/home_assistant/entity_ids.ts`) so TypeDaemon, facia-dashkit and any HA TS project share one set of types and one generated file.
+Extracted from TypeDaemon's entity type generation (`typedaemon/src/plugins/home_assistant/entity_ids.ts`).
 
 ## Design
 
@@ -12,9 +12,5 @@ Extracted from TypeDaemon's entity type generation (`typedaemon/src/plugins/home
 - **Layers:**
   1. `ha-typegen`: types (no runtime).
   2. `ha-typegen/generate`: pure `snapshot → entries → .d.ts` text (no I/O).
-  3. `ha-typegen/fetch`: Node snapshot fetcher (home-assistant-js-websocket; states, entity/device/area/floor/label registries, services).
+  3. `ha-typegen/fetch`: snapshot fetcher (home-assistant-js-websocket; states, entity/device/area/floor/label registries, services). Source = `{ url, token }` (own connection, closed after) or `{ connection }` (caller's existing `Connection`, used as-is, left open).
   4. `ha-typegen` CLI: `HASS_URL` / `HASS_TOKEN` → writes the `.d.ts`.
-- **Delivery stays with each tool:** TypeDaemon keeps its live sync (MobX reaction, rate limit, notifications) and calls layer 2; facia-dashkit's `facia types` calls layers 2+3.
-- **One copy:** consumers take it as a `peerDependency`; two installed copies = two modules, augmentation silently hits only one.
-
-Tracked in beads (`bd ready`).
