@@ -35,13 +35,16 @@ export type HassServiceTargetOf<S extends string> = S extends KnownServices
     : never
   : HassEntityServiceTarget
 
+// A fieldless `data: {}` would accept any non-null value (`5`, `'x'`); allow only an empty object
+type FieldData<D> = keyof D extends never ? Record<string, never> : D
+
 /**
  * Data of service `S`. Target fields (`entity_id`, `area_id`, ...) are also accepted in data, as HA does, for services
- * that take a target. Untyped record for unknown services.
+ * that take a target. Only `{}` for services without fields or target. Untyped record for unknown services.
  */
 export type HassServiceData<S extends string> = S extends KnownServices
   ? [HassServiceTargetOf<S>] extends [never]
-    ? Def<S>['data']
+    ? FieldData<Def<S>['data']>
     : Def<S>['data'] & HassServiceTargetOf<S>
   : Record<string, unknown>
 

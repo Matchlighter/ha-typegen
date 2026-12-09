@@ -125,6 +125,19 @@ export const checks: true[] = [
 // @ts-expect-error required data
 export const call1: T.HassServiceCall<'test.everything'> = ['test.everything']
 export const call2: T.HassServiceCall<'homeassistant.reload_all'> = ['homeassistant.reload_all']
+// No fields: data stays optional and may be empty, but rejects non-objects and unknown keys
+export const call3: T.HassServiceCall<'homeassistant.reload_all'> = ['homeassistant.reload_all', {}]
+// @ts-expect-error no-field data is not a number
+export const call4: T.HassServiceCall<'homeassistant.reload_all'> = ['homeassistant.reload_all', 5]
+// @ts-expect-error no-field data has no keys
+export const call5: T.HassServiceCall<'homeassistant.reload_all'> = ['homeassistant.reload_all', { x: 1 }]
+// No fields but a target: target fields still accepted in data
+export const call6: T.HassServiceCall<'hue.flash'> = ['hue.flash', { entity_id: 'light.kitchen_ceiling' }]
+export const call7: T.HassServiceCall<'hue.flash'> = ['hue.flash']
+// @ts-expect-error no-field target-service data is not a number
+export const call8: T.HassServiceCall<'hue.flash'> = ['hue.flash', 5]
+// @ts-expect-error no-field target-service data only has target keys
+export const call9: T.HassServiceCall<'hue.flash'> = ['hue.flash', { x: 1 }]
 `,
       )
     })
