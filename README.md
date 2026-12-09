@@ -99,3 +99,10 @@ Also `HassEntityIds`, `HassEntityIdsOf<D>`, `HassEntityRecord<V>`, `HassFloorRef
 ### Service responses
 
 Service responses are `unknown` unless curated: `weather.get_forecasts`, `calendar.get_events`, `todo.get_items` and `conversation.process` have hand-written types (`src/responses/`, copied from Home Assistant 2026.12.2 sources, so they may drift on HA changes). To add one, write the type in `src/responses/<domain>.ts`, export it from `src/responses/index.ts`, and map `'domain.service'` to its name in `src/responses/table.ts`.
+
+## Releasing
+
+Bump `version` in `package.json` and push to the default branch. CI (`.github/workflows/ci.yml`) runs lint, typecheck and tests on Node 22/24/26, then publishes if that version isn't on npm yet and pushes a `v<version>` tag. Prerelease versions (`x.y.z-beta.1`) publish under the `next` dist-tag.
+
+Auth: npm trusted publishing (OIDC), or an `NPM_TOKEN` repo secret if set. Trusted publishing can't create a package, so the first release is manual (`npm publish`, which builds via `prepack`). Then, on npmjs.com, add a trusted publisher for this repo with workflow `ci.yml`.
+
