@@ -91,10 +91,14 @@ describe('collectEntities', () => {
     expect(e?.docs).toContain('- Device: LR Sensor')
   })
 
-  it('filters by label id or name', () => {
+  it('filters by label ref (ID or name; `id:` / `name:` force one)', () => {
     const ids = (labels: string[]) => collectEntities(snapshot, { labels }).map((e) => e.entity_id)
     expect(ids(['climate'])).toEqual(['sensor.humidity'])
     expect(ids(['Climate Stuff'])).toEqual(['sensor.humidity'])
+    expect(ids(['id:climate'])).toEqual(['sensor.humidity'])
+    expect(ids(['name:Climate Stuff'])).toEqual(['sensor.humidity'])
+    expect(ids(['id:Climate Stuff'])).toEqual([])
+    expect(ids(['name:climate'])).toEqual([])
     expect(ids(['nope'])).toEqual([])
   })
 

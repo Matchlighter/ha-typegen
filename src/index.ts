@@ -1,4 +1,4 @@
-// Types-only root export. Generated `.d.ts` files `declare module 'ha-typegen'` to fill the registries.
+// Root export: the types, plus RegistryRefIndex to resolve refs at runtime. Generated `.d.ts` files `declare module 'ha-typegen'` to fill the registries.
 export type {
   AreaRegistryEntry,
   DeviceRegistryEntry,
@@ -12,3 +12,5 @@ export type * from './entities.js'
 export type * from './refs.js'
 export type * from './services.js'
 export type * from './responses/index.js'
+export { RegistryRefIndex } from './ref-index.js'
+export type { RegistryRefEntry } from './ref-index.js'

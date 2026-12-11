@@ -1,3 +1,4 @@
+import { RegistryRefIndex } from '../ref-index.js'
 import type { HassSnapshot } from '../snapshot.js'
 import { jsdocLines, joinParagraphs } from './jsdoc.js'
 import type { Section } from './section.js'
@@ -5,7 +6,8 @@ import { byCodePoint, byId } from './util.js'
 
 export interface EntityOptions {
   /**
-   * Only include entities with at least one of these labels (by label ID or name). Empty/unset = all. In strict mode
+   * Only include entities with at least one of these labels, by ref (`HassLabelRef`: ID or name; `id:` / `name:`
+   * force one). Empty/unset = all. In strict mode
    * this is an allowlist: entities left out are type errors (use `loose` to accept them).
    */
   labels?: string[]
@@ -27,10 +29,8 @@ export function collectEntities(snapshot: HassSnapshot, options: EntityOptions =
   let ids = snapshot.states.map((s) => s.entity_id)
 
   if (options.labels?.length) {
-    const wanted = new Set(options.labels)
-    const labelIds = new Set(
-      snapshot.labels.filter((l) => wanted.has(l.label_id) || wanted.has(l.name)).map((l) => l.label_id),
-    )
+    const index = new RegistryRefIndex(snapshot.labels.map((l) => ({ id: l.label_id, name: l.name })))
+    const labelIds = new Set(options.labels.flatMap((ref) => index.resolve(ref)))
     ids = ids.filter((id) => registry.get(id)?.labels.some((l) => labelIds.has(l)))
   }
 

@@ -1,6 +1,6 @@
 {
   "name": "ha-typegen",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "TypeScript types generated from a live Home Assistant (entities, areas/floors/labels, services)",
   "license": "MIT",
   "repository": {
@@ -19,14 +19,17 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "require": "./dist/cjs/index.js",
       "default": "./dist/index.js"
     },
     "./generate": {
       "types": "./dist/generate/index.d.ts",
+      "require": "./dist/cjs/generate/index.js",
       "default": "./dist/generate/index.js"
     },
     "./fetch": {
       "types": "./dist/fetch/index.d.ts",
+      "require": "./dist/cjs/fetch/index.js",
       "default": "./dist/fetch/index.js"
     },
     "./package.json": "./package.json"
@@ -36,7 +39,7 @@
     "ha-typegen": "./dist/cli.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.cjs.json && node -e \"require('fs').writeFileSync('dist/cjs/package.json', '{\\\"type\\\":\\\"commonjs\\\"}\\\\n')\"",
     "test": "npm run build && vitest run",
     "typecheck": "tsc --noEmit && npm run build && tsc --noEmit -p test/consumer && tsc --noEmit -p test/consumer/tsconfig.loose.json && tsc --noEmit -p test/consumer/tsconfig.empty-loose.json",
     "lint": "eslint . && prettier --check .",

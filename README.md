@@ -31,7 +31,7 @@ HASS_URL=http://homeassistant.local:8123 HASS_TOKEN=<long-lived token> npx ha-ty
 
 - `--out <file>`: output file (default `ha-types.d.ts`)
 - `--url <url>`: Home Assistant URL (overrides `HASS_URL`); the token is env only
-- `--labels <a,b>`: only entities with one of these labels (ID or name)
+- `--labels <a,b>`: only entities with one of these labels (ref: ID or name; `id:` / `name:` force one)
 - `--domains <a,b>`: only services of these domains
 - `--no-services`: omit service types
 - `--loose`: accept unknown entity IDs, service names and refs
@@ -65,6 +65,21 @@ const same = generateFromSnapshot(snapshot, { services: false })
 ```
 
 Options (`GenerateOptions`): `labels`, `services`, `serviceDomains`, `loose`.
+
+Both ESM (`import`) and CommonJS (`require`) work. Types are shared, so CommonJS consumers need TypeScript 5.8+ (`module: nodenext`). `ha-typegen/fetch` depends on `home-assistant-js-websocket`, which is ESM-only, so requiring it relies on Node's `require()` of ESM.
+
+### Resolving refs at runtime
+
+`RegistryRefIndex` resolves area/floor/label refs (`HassAreaRef` etc.) to IDs by the same rules as the types:
+
+```ts
+import { RegistryRefIndex } from 'ha-typegen'
+
+const areas = new RegistryRefIndex(snapshot.areas.map((a) => ({ id: a.area_id, name: a.name, aliases: a.aliases })))
+areas.resolve('Kitchen') // ['kitchen']: bare = ID, else name, else alias; `id:` / `name:` force one
+areas.resolveAll(['Kitchen', 'nope']) // ['kitchen', 'nope']: deduped; refs naming nothing kept verbatim
+areas.nameOf('kitchen') // 'Kitchen'
+```
 
 ### Consumers
 

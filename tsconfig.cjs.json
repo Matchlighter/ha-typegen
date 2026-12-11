@@ -1,0 +1,12 @@
+{
+  // CommonJS runtime build (dist/cjs) for `require()`, eg Jest's CJS runtime, which can't load ESM. Types come from the
+  // ESM build only: one set of declarations, so `declare module 'ha-typegen'` augmentations always reach the same module.
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "module": "CommonJS",
+    "moduleResolution": "Node10",
+    "outDir": "dist/cjs",
+    "declaration": false
+  },
+  "exclude": ["src/**/*.test.ts", "src/cli.ts"]
+}
