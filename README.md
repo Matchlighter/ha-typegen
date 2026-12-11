@@ -66,7 +66,7 @@ const same = generateFromSnapshot(snapshot, { services: false })
 
 Options (`GenerateOptions`): `labels`, `services`, `serviceDomains`, `loose`.
 
-Both ESM (`import`) and CommonJS (`require`) work. The types need TypeScript 5.4+; they are shared, so CommonJS consumers need 5.8+ (`module: nodenext`). `ha-typegen/fetch` depends on `home-assistant-js-websocket`, which is ESM-only, so requiring it relies on Node's `require()` of ESM.
+The package is ESM-only. CommonJS consumers load it with Node's `require()` of ESM (Node 22.12+). The types need TypeScript 5.4+; CommonJS consumers need 5.8+ (`module: nodenext`).
 
 ### Resolving refs at runtime
 

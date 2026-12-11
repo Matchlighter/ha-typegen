@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -16,8 +16,7 @@ const resolves = (spec: string) =>
     { cwd: root, encoding: 'utf8' },
   ).trim()
 
-// Same, via require(): must load the CommonJS build (dist/cjs), not require(esm) of the ESM one, so CJS runtimes that
-// can't load ESM (eg Jest's) work too.
+// Same, via require(): CommonJS consumers load the ESM build through Node's require(esm).
 const requires = (spec: string) =>
   JSON.parse(
     execFileSync(
@@ -45,21 +44,15 @@ describe('package exports', () => {
     expect(existsSync(new URL('../dist/cli.js', import.meta.url))).toBe(true)
   })
 
-  describe('require() loads the CommonJS build', () => {
+  describe('require() loads the ESM build', () => {
     it.each([
       ['ha-typegen', ['RegistryRefIndex']],
       ['ha-typegen/generate', expect.arrayContaining(['generate', 'collectEntities'])],
       ['ha-typegen/fetch', ['fetchSnapshot', 'generate']],
     ])('%s', (spec, keys) => {
       const { path, keys: got } = requires(spec)
-      expect(path).toMatch(/[\\/]dist[\\/]cjs[\\/]/)
+      expect(path).not.toMatch(/[\\/]cjs[\\/]/)
       expect(got).toEqual(keys)
-    })
-
-    it('dist/cjs is marked CommonJS', () => {
-      expect(JSON.parse(readFileSync(new URL('../dist/cjs/package.json', import.meta.url), 'utf8'))).toEqual({
-        type: 'commonjs',
-      })
     })
   })
 })
