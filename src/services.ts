@@ -3,6 +3,7 @@
 // service takes one, `response` only if it can return one (`supports_response` `only` / `optional`).
 import type { HassIdLike, HassLooseMode } from './config.js'
 import type { HassEntityIds, HassEntityIdsOf, HassEntityServiceTarget } from './entities.js'
+import type { EntityIdsOfDomain } from './entity-domains.js'
 
 /**
  * Services of the user's Home Assistant, keyed by `domain.service`.
@@ -79,6 +80,16 @@ export type HassServiceCall<S extends string> = S extends KnownServices
 type KnownIntegrations = keyof HassIntegrationEntityRegistry & string
 
 /**
+ * The entity IDs registered for integration `I`, as strings. Not `Registry[I] & string` / `Extract<Registry[I], string>`:
+ * inferring a domain `D` through those from an expected union of IDs is quadratic (htg-8lq, see `EntityIdsOfDomain`).
+ */
+type IntegrationEntityIds<I extends KnownIntegrations> = HassIntegrationEntityRegistry[I] extends infer Ids
+  ? Ids extends string
+    ? Ids
+    : never
+  : never
+
+/**
  * Known entity IDs of integration `I` (optionally only domain `D`). Falls back to {@link HassEntityIdsOf} for
  * integrations not generated.
  */
@@ -86,7 +97,9 @@ export type HassIntegrationEntityIds<
   I extends string,
   D extends string = string,
 > = I extends KnownIntegrations
-  ? Extract<HassIntegrationEntityRegistry[I], `${D}.${string}`>
+  ? string extends D
+    ? IntegrationEntityIds<I>
+    : EntityIdsOfDomain<IntegrationEntityIds<I>, D>
   : string extends D
     ? HassEntityIds
     : HassEntityIdsOf<D>

@@ -1,6 +1,7 @@
 // Entity ID registry + helpers (ported from TypeDaemon's entity_ids.ts). Types only.
 import type { HassIdLike, HassLooseMode } from './config.js'
 import type { HassAreaIdLike, HassFloorIdLike, HassLabelIdLike } from './refs.js'
+import type { EntityIdsOfDomain } from './entity-domains.js'
 
 /**
  * Entity IDs of the user's Home Assistant, keyed by entity ID.
@@ -18,7 +19,7 @@ export type HassEntityIds = [KnownHassEntityIds] extends [never] ? string : Know
 /** Known entity IDs of domain `D` (any `D.*` until entity types have been generated) */
 export type HassEntityIdsOf<D extends string> = [KnownHassEntityIds] extends [never]
   ? `${D}.${string}`
-  : Extract<KnownHassEntityIds, `${D}.${string}`>
+  : EntityIdsOfDomain<KnownHassEntityIds, D>
 
 /**
  * An entity ID (of domain `D`, if given) as accepted input: known IDs; in loose mode (see `HassTypegenConfig`) any
